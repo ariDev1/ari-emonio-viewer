@@ -3,6 +3,7 @@ let shrinkVotes = 0;
 let latestSample = null;
 let selectedPhaseKey = "total";
 let selectorInitialized = false;
+let scaleMode = "selected";
 
 export const SCALE_MARGIN = 1.12;
 export const SHRINK_THRESHOLD = 0.60;
@@ -11,13 +12,9 @@ export const POWER_ZERO_EPSILON = 1e-9;
 
 const VIEWBOX_WIDTH = 430;
 const VIEWBOX_HEIGHT = 430;
-const PLOT_CENTER_X = 190;
+const PLOT_CENTER_X = 215;
 const PLOT_CENTER_Y = 225;
-const PLOT_RADIUS = 150;
-const DETAIL_X = 350;
-const DETAIL_VALUE_X = 418;
-const DETAIL_START_Y = 250;
-const DETAIL_ROW_HEIGHT = 18;
+const PLOT_RADIUS = 170;
 const ANGLE_RADIUS = 34;
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
@@ -95,18 +92,11 @@ export function buildPowerDetailRows(details) {
     { label: "Q", value: details.q, unit: "var", kind: "power" },
   ];
 
-  if (details.isTotal) {
-    rows.push(
-      { label: "ΣS", value: details.canonicalS, unit: "VA", kind: "power" },
-      { label: "|P+jQ|", value: details.resultantS, unit: "VA", kind: "power" },
-      { label: "φPQ", value: details.phiDeg, unit: "°", kind: "angle", meaningful: details.angleMeaningful },
-    );
-  } else {
-    rows.push(
-      { label: "S", value: details.canonicalS, unit: "VA", kind: "power" },
-      { label: "φ", value: details.phiDeg, unit: "°", kind: "angle", meaningful: details.angleMeaningful },
-    );
-  }
+  rows.push(
+    { label: details.isTotal ? "S TOTAL (meter)" : "S (meter)", value: details.canonicalS, unit: "VA", kind: "power" },
+    { label: "|P+jQ|", value: details.resultantS, unit: "VA", kind: "power" },
+    { label: "φPQ", value: details.phiDeg, unit: "°", kind: "angle", meaningful: details.angleMeaningful },
+  );
 
   rows.push(
     { label: "PF", value: details.pf, unit: "", kind: "pf", meaningful: details.pfMeaningful },
@@ -208,7 +198,8 @@ export function computePowerLabelLayout(p, q, limit) {
 
 function sampleMagnitude(sample) {
   let maximum = 0;
-  for (const plot of PHASE_PLOTS) {
+  const plots = scaleMode === "shared" ? PHASE_PLOTS : [selectedPlot()];
+  for (const plot of plots) {
     const block = sample[plot.key];
     maximum = Math.max(maximum, Math.abs(block.p), Math.abs(block.q));
   }
@@ -223,8 +214,34 @@ function formatScale(value) {
 }
 
 function updateScale(sample) {
-  [currentLimit, shrinkVotes] = computeAdaptiveLimit(currentLimit, sampleMagnitude(sample), shrinkVotes);
-  document.getElementById("pq-scale").textContent = `SCALE ±${formatScale(currentLimit)} W/var`;
+  if (scaleMode !== "locked" || currentLimit === null) {
+    [currentLimit, shrinkVotes] = computeAdaptiveLimit(currentLimit, sampleMagnitude(sample), shrinkVotes);
+  }
+  document.getElementById("pq-scale").textContent = `${scaleMode.toUpperCase()} · SCALE ±${formatScale(currentLimit)} W/var`;
+  renderGrid();
+}
+
+function renderGrid() {
+  const grid = document.getElementById("pq-grid");
+  grid.replaceChildren();
+  for (const fraction of [-1, -0.5, 0, 0.5, 1]) {
+    const x = PLOT_CENTER_X + fraction * PLOT_RADIUS;
+    const y = PLOT_CENTER_Y - fraction * PLOT_RADIUS;
+    if (fraction !== 0) {
+      appendLine(grid, "plot-grid-line", x, PLOT_CENTER_Y - PLOT_RADIUS, x, PLOT_CENTER_Y + PLOT_RADIUS);
+      appendLine(grid, "plot-grid-line", PLOT_CENTER_X - PLOT_RADIUS, y, PLOT_CENTER_X + PLOT_RADIUS, y);
+    }
+    const value = fraction * currentLimit;
+    const label = `${value < 0 ? "−" : ""}${formatTick(Math.abs(value))}`;
+    appendText(grid, "plot-tick-label", x, 414, label, "middle");
+    appendText(grid, "plot-tick-label", 39, y + 3, label, "end");
+  }
+}
+
+function formatTick(value) {
+  if (value === 0) return "0";
+  if (value < 0.01 || value >= 100000) return value.toExponential(1);
+  return String(Number(value.toPrecision(4)));
 }
 
 function svgElement(name, className = "") {
@@ -301,14 +318,23 @@ function detailValueText(row) {
   return `${row.value.toFixed(4)} ${row.unit}`;
 }
 
-function appendDetailPanel(group, config, details) {
-  appendText(group, "plot-detail-title", DETAIL_X, DETAIL_START_Y - 14, `PLOT ${config.label}`);
-  const rows = buildPowerDetailRows(details);
-  rows.forEach((row, index) => {
-    const y = DETAIL_START_Y + index * DETAIL_ROW_HEIGHT;
-    appendText(group, "plot-detail-label", DETAIL_X, y, row.label);
-    appendText(group, "plot-detail-value", DETAIL_VALUE_X, y, detailValueText(row), "end");
-  });
+function renderDetailPanel(config, details) {
+  const panel = document.getElementById("pq-details");
+  panel.dataset.phase = config.token;
+  panel.setAttribute("aria-label", `${config.label} power vector readout`);
+  panel.replaceChildren();
+  for (const row of buildPowerDetailRows(details)) {
+    const cell = document.createElement("div");
+    const label = document.createElement("dt");
+    label.className = "plot-detail-label";
+    label.textContent = row.label;
+    const value = document.createElement("dd");
+    value.className = "plot-detail-value";
+    value.textContent = detailValueText(row);
+    cell.appendChild(label);
+    cell.appendChild(value);
+    panel.appendChild(cell);
+  }
 }
 
 function appendAngle(group, details, layout) {
@@ -323,7 +349,7 @@ function appendAngle(group, details, layout) {
     "plot-angle-label",
     layout.angle.x,
     layout.angle.y,
-    details.isTotal ? "φPQ" : "φ",
+    "φPQ",
     "middle",
   );
 }
@@ -401,12 +427,31 @@ function selectPhase(key) {
   if (!PHASE_PLOTS.some((plot) => plot.key === key)) return;
   selectedPhaseKey = key;
   updateSelectorState();
-  if (latestSample) renderSelectedPhase(latestSample);
+  if (scaleMode === "selected") {
+    currentLimit = null;
+    shrinkVotes = 0;
+  }
+  if (latestSample) {
+    updateScale(latestSample);
+    renderSelectedPhase(latestSample);
+  }
 }
 
 function initializePhaseSelector() {
   if (selectorInitialized) return;
   selectorInitialized = true;
+
+  const modeControl = document.getElementById("pq-scale-mode");
+  modeControl.addEventListener("change", () => {
+    if (!["selected", "shared", "locked"].includes(modeControl.value)) return;
+    scaleMode = modeControl.value;
+    if (scaleMode !== "locked") currentLimit = null;
+    shrinkVotes = 0;
+    if (latestSample) {
+      updateScale(latestSample);
+      renderSelectedPhase(latestSample);
+    }
+  });
 
   for (const plot of PHASE_PLOTS) {
     const item = document.querySelector(`#pq-legend [data-phase="${plot.token}"]`);
@@ -436,8 +481,15 @@ function renderSelectedPhase(sample) {
   // data-vector remains the stable DOM contract for plot inspection.
   group.dataset.vector = label;
 
-  appendPowerTriangle(group, details);
-  appendDetailPanel(group, config, details);
+  const finite = Number.isFinite(details.p) && Number.isFinite(details.q);
+  const outside = finite && Math.max(Math.abs(details.p), Math.abs(details.q)) > currentLimit;
+  // Never clamp a measurement onto the boundary and imply a false endpoint.
+  // Out-of-range geometry is clipped; the readout still uses original measurements.
+  if (finite) appendPowerTriangle(group, details);
+  document.getElementById("pq-range-warning").textContent = outside
+    ? "OUTSIDE LOCKED RANGE · vector clipped; see numeric readout"
+    : "";
+  renderDetailPanel(config, details);
   document.getElementById("pq-vectors").replaceChildren(group);
 }
 
@@ -445,8 +497,13 @@ export function resetQuadrantScale() {
   currentLimit = null;
   shrinkVotes = 0;
   latestSample = null;
+  scaleMode = "selected";
+  document.getElementById("pq-scale-mode").value = scaleMode;
   document.getElementById("pq-scale").textContent = "SCALE waiting for data";
   document.getElementById("pq-vectors").replaceChildren();
+  document.getElementById("pq-grid").replaceChildren();
+  document.getElementById("pq-details").replaceChildren();
+  document.getElementById("pq-range-warning").textContent = "";
   updateSelectorState();
 }
 

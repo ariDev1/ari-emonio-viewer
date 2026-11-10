@@ -152,7 +152,7 @@
   overflow: hidden;
   align-items: stretch;
 }
-.quadrant-card { padding: 6px 8px; min-height: 0; align-self: start; }
+.quadrant-card { padding: 6px 8px; min-height: 0; align-self: stretch; }
 .compact-heading { margin-bottom: 4px; }
 
 .utility-drawer {

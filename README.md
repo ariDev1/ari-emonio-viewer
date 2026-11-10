@@ -3,7 +3,10 @@
 Engineering viewer for Emonio P3 electrical measurements on Linux.
 
 The trusted field baseline is **v0.4.14**.
-The `testing` branch is **v0.4.30 Testing**. Tested device firmware: `3.0.79-release`.
+The `testing` branch is **v0.4.31 Testing**. Tested device firmware: `3.0.79-release`.
+
+v0.4.31 adds selected/shared/locked P-Q scaling, a numeric grid, and an external
+readout. Locked-range overflow is flagged; canonical measurements are unchanged.
 
 ## Measurement architecture
 
@@ -95,12 +98,12 @@ Default server binding: `127.0.0.1`.
 ./tools/ari-emonio-acceptance.sh
 ```
 
-Latest completed automated acceptance evidence before v0.4.20 changes: **v0.4.19**.
+Latest local automated acceptance: **v0.4.31** (software-only).
 
 ```text
-Unit tests:          249 PASS
-Integration tests:    87 PASS
-Frontend tests:      203 PASS
+Unit tests:          569 PASS
+Integration tests:   143 PASS
+Frontend tests:      277 PASS
 Read-only gate:        3 PASS
 Python compilation:   PASS
 Scientific sign path: 1 PASS

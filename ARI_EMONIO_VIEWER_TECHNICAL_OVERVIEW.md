@@ -4,7 +4,7 @@
 
 **Current trusted field baseline:** v0.4.14
 
-**Current testing branch:** v0.4.30 Testing
+**Current testing branch:** v0.4.31 Testing
 
 **Tested Emonio P3 firmware:** `3.0.79-release`
 
@@ -754,6 +754,8 @@ The software therefore preserves evidence before interpretation.
 
 The browser displays live Phase A, B, C, and meter-reported TOTAL values alongside four-quadrant vectors, exact-sample history, P-Q density, device evidence, diagnostics, recording controls, and a separate SCOPE drawer. The selected Emonio can be connected, disconnected, or reconnected without changing the identity of previously acquired samples.
 
+The v0.4.31 power-vector plot offers Auto selected, Shared A/B/C/TOTAL, and Locked scale modes. Both axes retain equal geometric scaling with numeric grid ticks. Locked mode holds the displayed range across samples and phase selection; overflow is explicitly flagged and geometry is clipped rather than clamped to a false endpoint. Changing devices clears the lock and readout. Meter-reported S, derived |P+jQ|, and derived φPQ = atan2(Q,P) appear in an external readout; φPQ is not a measured voltage/current phase angle. These presentation changes do not modify canonical samples or the P-Q density algorithm.
+
 The status header has no outer border. Its theme control is a compact half-filled-circle icon in the upper-right corner; it cycles through Dark, Light, and Instrument. The current and next themes are available through the control's accessible label and tooltip. The choice is remembered in browser local storage when available.
 
 The Emonio target field is sized for approximately 30 characters on wider screens and remains responsive on smaller screens. CONNECT and the device lifecycle button use the same typography and dimensions as the RECORD button.
@@ -793,7 +795,7 @@ The current trusted field baseline is:
 ARI Emonio Viewer v0.4.14
 ```
 
-The `testing` branch is v0.4.30 Testing; automated acceptance does not itself establish a new field baseline.
+The `testing` branch is v0.4.31 Testing; automated acceptance does not itself establish a new field baseline.
 
 The tested Emonio P3 firmware is:
 

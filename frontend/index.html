@@ -118,38 +118,44 @@
             <h2 id="quadrant-title">Total power vector</h2>
           </div>
         </div>
-        <svg id="pq-plot" viewBox="0 0 430 430" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Four quadrant active and reactive power vector plot">
-          <line class="plot-axis zero-axis" x1="40" y1="225" x2="340" y2="225"></line>
-          <line class="plot-axis zero-axis" x1="190" y1="75" x2="190" y2="375"></line>
-          <text class="axis-label" x="350" y="220">+P</text>
-          <text class="axis-label" x="16" y="220">−P</text>
-          <text class="axis-label" x="196" y="62">+Q</text>
-          <text class="axis-label" x="196" y="402">−Q</text>
-          <text class="quadrant-label" x="270" y="130">Q1</text>
-          <text class="quadrant-label" x="100" y="130">Q2</text>
-          <text class="quadrant-label" x="100" y="330">Q3</text>
-          <text class="quadrant-label" x="270" y="330">Q4</text>
-          <text id="pq-scale" class="plot-scale-text" x="410" y="24">SCALE waiting for data</text>
-          <g id="pq-vectors"></g>
-          <g id="pq-legend" aria-label="Plot vector legend">
-            <g class="plot-legend-item" data-phase="A" transform="translate(350 105)">
-              <circle class="plot-legend-dot" r="4" cx="0" cy="0"></circle>
-              <text class="plot-legend-label" x="10" y="4">A</text>
-            </g>
-            <g class="plot-legend-item" data-phase="B" transform="translate(350 130)">
-              <circle class="plot-legend-dot" r="4" cx="0" cy="0"></circle>
-              <text class="plot-legend-label" x="10" y="4">B</text>
-            </g>
-            <g class="plot-legend-item" data-phase="C" transform="translate(350 155)">
-              <circle class="plot-legend-dot" r="4" cx="0" cy="0"></circle>
-              <text class="plot-legend-label" x="10" y="4">C</text>
-            </g>
-            <g class="plot-legend-item" data-phase="T" transform="translate(350 180)">
-              <circle class="plot-legend-dot" r="4" cx="0" cy="0"></circle>
-              <text class="plot-legend-label" x="10" y="4">TOTAL</text>
-            </g>
-          </g>
-        </svg>
+        <div class="plot-toolbar">
+          <div id="pq-legend" aria-label="Plot vector legend">
+            <button type="button" class="plot-legend-item" data-phase="A">A</button>
+            <button type="button" class="plot-legend-item" data-phase="B">B</button>
+            <button type="button" class="plot-legend-item" data-phase="C">C</button>
+            <button type="button" class="plot-legend-item" data-phase="T">TOTAL</button>
+          </div>
+          <label for="pq-scale-mode">Scale
+            <select id="pq-scale-mode" title="Selected fits this phase; Shared includes A/B/C/TOTAL; Locked holds the current range">
+              <option value="selected">Auto selected</option>
+              <option value="shared">Shared A/B/C/TOTAL</option>
+              <option value="locked">Locked</option>
+            </select>
+          </label>
+        </div>
+        <div class="plot-canvas">
+          <svg id="pq-plot" viewBox="0 0 430 430" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Four quadrant active and reactive power vector plot" aria-describedby="pq-geometry-note pq-range-warning">
+            <defs><clipPath id="pq-clip"><rect x="45" y="55" width="340" height="340"></rect></clipPath></defs>
+            <g id="pq-grid"></g>
+            <line class="plot-axis zero-axis" x1="45" y1="225" x2="385" y2="225"></line>
+            <line class="plot-axis zero-axis" x1="215" y1="55" x2="215" y2="395"></line>
+            <text class="axis-label" x="390" y="220">+P</text>
+            <text class="axis-label" x="48" y="220">−P</text>
+            <text class="axis-label" x="221" y="47">+Q</text>
+            <text class="axis-label" x="221" y="389">−Q</text>
+            <text class="quadrant-label" x="315" y="100">Q1</text>
+            <text class="quadrant-label" x="95" y="100">Q2</text>
+            <text class="quadrant-label" x="95" y="365">Q3</text>
+            <text class="quadrant-label" x="315" y="365">Q4</text>
+            <text id="pq-scale" class="plot-scale-text" x="410" y="24">SCALE waiting for data</text>
+            <g id="pq-vectors" clip-path="url(#pq-clip)"></g>
+          </svg>
+        </div>
+        <div class="plot-readout">
+          <p id="pq-range-warning" class="plot-range-warning" role="status"></p>
+          <dl id="pq-details" class="plot-details" aria-label="Power vector readout"></dl>
+          <p id="pq-geometry-note" class="plot-geometry-note">P [W] · Q [var] · equal axis scale · φPQ = atan2(Q, P), not a measured U/I phase angle</p>
+        </div>
       </section>
 
     <section id="history-section" class="history-card" aria-labelledby="history-title">
