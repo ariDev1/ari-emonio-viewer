@@ -127,3 +127,182 @@
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * Animated measurement bars
+ *
+ * Visual structure is adapted from ARI SOFAR Monitor v0.8.3.1.
+ * Bars are presentation only. They scale from one shared reference per
+ * quantity for phases A/B/C and from a separate reference for TOTAL.
+ * Signed values grow from the center axis; unsigned values grow from left.
+ */
+.measurement-row.metered {
+  position: relative;
+  padding-bottom: 4px;
+}
+
+.measurement-row .cell-meter {
+  position: absolute;
+  left: 22px;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  pointer-events: none;
+}
+
+/* The right measurement column has 8 px of left padding. */
+.measurement-row:nth-child(n + 6) .cell-meter {
+  left: 30px;
+}
+
+.cell-meter > span {
+  position: absolute;
+  bottom: 0;
+  display: block;
+}
+
+.meter-track {
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--row-divider);
+}
+
+.meter-level {
+  height: 2px;
+  width: 100%;
+}
+
+.meter-trail {
+  height: 2px;
+  width: 100%;
+  opacity: 0.28;
+}
+
+.measurement-row[data-meter="signed"] :is(.meter-level, .meter-trail) {
+  width: 50%;
+}
+
+.measurement-row[data-meter="signed"] .cell-meter::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1px;
+  height: 4px;
+  background: var(--border-strong);
+  opacity: 0.55;
+}
+
+.meter-level.pos,
+.meter-trail.pos {
+  left: 50%;
+  transform-origin: left center;
+}
+
+.meter-level.neg,
+.meter-trail.neg {
+  right: 50%;
+  transform-origin: right center;
+}
+
+.measurement-row[data-meter="unsigned"] .meter-level.pos,
+.measurement-row[data-meter="unsigned"] .meter-trail.pos {
+  left: 0;
+}
+
+.measurement-row[data-meter="unsigned"] .meter-level.neg,
+.measurement-row[data-meter="unsigned"] .meter-trail.neg,
+.measurement-row[data-meter="unsigned"] .meter-peak.neg {
+  display: none;
+}
+
+.meter-peak {
+  width: 1px;
+  height: 3px;
+  opacity: 0.6;
+  transform: translateX(-50%);
+}
+
+.meter-instant {
+  width: 1px;
+  height: 4px;
+  transform: translateX(-50%);
+}
+
+.measurement-row[data-meter-state="na"] .cell-meter {
+  display: none;
+}
+
+.phase-grid[data-bars-state="invalid"] .cell-meter {
+  display: none;
+}
+
+.phase-grid[data-bars-stale="true"] .cell-meter {
+  opacity: 0.35;
+  filter: saturate(0.55);
+}
+
+.measurement-row[data-meter="unsigned"][data-meter-state="zero"] .meter-instant {
+  left: 0 !important;
+}
+
+.measurement-row[data-meter="signed"][data-meter-state="zero"] .meter-instant {
+  left: 50% !important;
+}
+
+.measurement-row[data-quantity="voltage"] :is(.meter-level, .meter-trail, .meter-peak, .meter-instant) {
+  background: var(--accent);
+}
+
+.measurement-row[data-quantity="current"] :is(.meter-level, .meter-trail, .meter-peak, .meter-instant) {
+  background: var(--good);
+}
+
+.measurement-row[data-quantity="apparent"] :is(.meter-level, .meter-trail, .meter-peak, .meter-instant) {
+  background: var(--muted);
+}
+
+.measurement-row[data-quantity="pf"] :is(.meter-level, .meter-trail, .meter-peak, .meter-instant) {
+  background: var(--plot-zero);
+}
+
+.measurement-row[data-quantity="active"] :is(.meter-level.pos, .meter-trail.pos, .meter-peak.pos) {
+  background: var(--danger);
+}
+
+.measurement-row[data-quantity="active"] :is(.meter-level.neg, .meter-trail.neg, .meter-peak.neg) {
+  background: var(--good);
+}
+
+.measurement-row[data-quantity="active"] .meter-instant {
+  background: var(--muted);
+}
+
+.measurement-row[data-quantity="active"][data-sign="positive"] .meter-instant {
+  background: var(--danger);
+}
+
+.measurement-row[data-quantity="active"][data-sign="negative"] .meter-instant {
+  background: var(--good);
+}
+
+.measurement-row[data-quantity="reactive"] :is(.meter-level.pos, .meter-trail.pos, .meter-peak.pos) {
+  background: var(--good);
+}
+
+.measurement-row[data-quantity="reactive"] :is(.meter-level.neg, .meter-trail.neg, .meter-peak.neg) {
+  background: var(--warning);
+}
+
+.measurement-row[data-quantity="reactive"] .meter-instant {
+  background: var(--muted);
+}
+
+.measurement-row[data-quantity="reactive"][data-sign="positive"] .meter-instant {
+  background: var(--good);
+}
+
+.measurement-row[data-quantity="reactive"][data-sign="negative"] .meter-instant {
+  background: var(--warning);
+}

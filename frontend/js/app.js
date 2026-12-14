@@ -15,6 +15,7 @@ import { renderDiagnostics } from "./diagnostics.js";
 import { initializeCtEvidenceControls, refreshCtEvidence } from "./ct-evidence.js";
 import { initializeModbusEvidenceControls, refreshModbusEvidence } from "./modbus-evidence.js";
 import { initializeMeasurementPanels, renderBackendStatus, renderMeasurementPayload } from "./measurements.js";
+import { initializeMeasurementBars } from "./measurement-bars.js";
 import {
   appendHistoryPayload,
   initializeHistoryInspection,
@@ -36,6 +37,7 @@ let socket = null;
 let reconnectTimer = null;
 const recordingState = new RecordingState();
 let recordingStatusKnown = false;
+let measurementBars = null;
 const backendDeviceState = new Map();
 
 function setText(id, value) {
@@ -603,7 +605,11 @@ async function selectDevice(deviceId) {
   const generation = ++selectionGeneration;
   selectedDevice = deviceId;
   renderBackgroundAcquisitionReminder();
-  if (deviceChanged) resetQuadrantScale();
+  if (deviceChanged) {
+    resetQuadrantScale();
+    measurementBars?.reset();
+    measurementBars?.clearReadout();
+  }
   populateDeviceSelector();
   applySelectedDeviceConfig();
   try {
@@ -765,7 +771,8 @@ function initializeRecordingControls() {
 
 async function main() {
   initializeThemeToggle();
-  initializeMeasurementPanels();
+  measurementBars = initializeMeasurementBars();
+  initializeMeasurementPanels(measurementBars);
   initializeTargetControls();
   initializeDeviceLifecycleControl();
   initializeRecordingControls();

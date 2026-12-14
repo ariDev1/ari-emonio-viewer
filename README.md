@@ -3,10 +3,19 @@
 Engineering viewer for Emonio P3 electrical measurements on Linux.
 
 The trusted field baseline is **v0.4.14**.
-The `testing` branch is **v0.4.31 Testing**. Tested device firmware: `3.0.79-release`.
+The `testing` branch is **v0.4.32 Testing**. Tested device firmware: `3.0.79-release`.
 
-v0.4.31 adds selected/shared/locked P-Q scaling, a numeric grid, and an external
-readout. Locked-range overflow is flagged; canonical measurements are unchanged.
+v0.4.32 adds animated measurement bars for U, I, P, Q, S, and PF in Phase A, B,
+C, and TOTAL. Shared measurement-specific phase scales stay comparable; TOTAL
+uses independent reference scales. P, Q, and PF use signed center-origin bars;
+PF uses a fixed ±1 range. Zero crossings, invalid, unavailable, stale, and
+disconnected states are explicit. SOFAR Monitor v0.8.3.1
+(commit `e889e3f3e28f9de2fe15e2480311783e38066bbd`) is the visual reference for
+attack, decay, persistence trail, and peak hold. Reduced-motion, visibility-aware
+animation, multi-device isolation, precision, and compact layout are preserved.
+No physical device request is added; acquisition and calculations are unchanged.
+Formal browser acceptance used deterministic fixtures; extended multi-hour memory
+profiling was not performed.
 
 ## Measurement architecture
 
@@ -35,26 +44,14 @@ readout. Locked-range overflow is flagged; canonical measurements are unchanged.
 
 ## Negative-Condition Monitor
 
-v0.4.17 monitors Phase A, B, and C for one condition only:
-
-- `P < 0`
-
-PF remains a canonical displayed measurement. It is not a separate direction trigger in the Negative-Condition Monitor. This avoids presenting P and PF as independent active-power direction tests.
-
-TOTAL is excluded in v0.4.17. The threshold is exactly `0.0`. The monitor does not use epsilon, hysteresis, debounce, rounding, or inferred transitions.
-
-For consecutive valid canonical samples:
+v0.4.17 monitors Phase A/B/C for `P < 0` only. PF is canonical display, not a separate direction trigger; TOTAL is excluded. The threshold is exactly `0.0` with no epsilon, hysteresis, debounce, rounding, or inferred transitions.
 
 ```text
-NEGATIVE_START: previous P >= 0 and current P < 0
+NEGATIVE_START: previous P >= 0 and current P <  0
 NEGATIVE_END:   previous P <  0 and current P >= 0
 ```
 
-The first active selected phase starts one recording. Overlapping phase conditions use the same session. A monitor-owned session stops only after all selected phases clear. The monitor then returns to `WAITING` and is ready for the next event.
-
-A continuity break prevents an exact crossing claim. After a gap or reconnect, the Viewer records boundary evidence such as `NEGATIVE_PRESENT_AFTER_GAP` or `NEGATIVE_PRESENT_AFTER_RECONNECT`.
-
-Manual STOP during an active negative condition moves the monitor to `WAITING_FOR_CLEAR` and suppresses automatic restart for the same continuous event.
+The first active selected phase starts one recording; overlapping conditions share it. The monitor returns to `WAITING` after all selected phases clear. A continuity break prevents an exact crossing claim and records boundary evidence such as `NEGATIVE_PRESENT_AFTER_GAP` or `NEGATIVE_PRESENT_AFTER_RECONNECT`. Manual STOP during an active condition enters `WAITING_FOR_CLEAR` and suppresses automatic restart for the same event.
 
 ## History and P-Q Density
 
@@ -98,17 +95,19 @@ Default server binding: `127.0.0.1`.
 ./tools/ari-emonio-acceptance.sh
 ```
 
-Latest local automated acceptance: **v0.4.31** (software-only).
+Latest local automated acceptance: **v0.4.32** (software-only).
 
 ```text
 Unit tests:          569 PASS
 Integration tests:   143 PASS
-Frontend tests:      277 PASS
+Frontend tests:      295 PASS
 Read-only gate:        3 PASS
 Python compilation:   PASS
 Scientific sign path: 1 PASS
 ARI Emonio Viewer Acceptance: PASS
 ```
+
+Optional Playwright browser tests: 2 PASS (when Playwright is installed).
 
 The testing acceptance workflow also verifies the protected Modbus, measurement, acquisition, RuntimeEventBus, RuntimeStore, and SCOPE paths against the trusted pre-monitor baseline.
 

@@ -11,6 +11,10 @@ const PANEL_FIELDS = [
   ["E", "energy", "kWh"],
 ];
 
+const BAR_FIELDS = new Set(["vrms", "irms", "p", "q", "s", "pf"]);
+
+let measurementBars = null;
+
 const POWER_DIRECTION_PHASES = [
   ["A", "phase_a", "power-direction-a"],
   ["B", "phase_b", "power-direction-b"],
@@ -67,6 +71,7 @@ function createMeasurementRows(panel) {
   for (const [label, field, unit] of PANEL_FIELDS) {
     const row = document.createElement("div");
     row.className = "measurement-row";
+    if (BAR_FIELDS.has(field)) row.dataset.barField = field;
     row.innerHTML = `<span class="measurement-label">${label}</span><strong class="measurement-value" data-field="${field}">—</strong><span class="measurement-unit">${unit}</span>`;
     target.appendChild(row);
   }
@@ -78,9 +83,11 @@ function createMeasurementRows(panel) {
   }
 }
 
-export function initializeMeasurementPanels() {
+export function initializeMeasurementPanels(bars = null) {
+  measurementBars = bars;
   initializePowerDirectionIndicators();
   document.querySelectorAll(".phase-panel").forEach(createMeasurementRows);
+  measurementBars?.attach();
 }
 
 function fixed(value, digits) {
@@ -150,11 +157,13 @@ export function renderMeasurementPayload(payload) {
   document.getElementById("quality-state").textContent = payload.quality || "—";
   document.getElementById("sample-age").textContent = Number.isFinite(payload.sample_age_s) ? `${payload.sample_age_s.toFixed(2)} s` : "—";
   document.getElementById("firmware-version").textContent = payload.firmware_version || "—";
+  measurementBars?.update(payload);
 }
 
 export function renderBackendStatus(device) {
   if (!device) {
     renderPowerDirectionIndicators(null);
+    measurementBars?.updateBackendStatus(null);
     return;
   }
   if (!device.quality || device.quality === "NO SAMPLE") {
@@ -166,4 +175,5 @@ export function renderBackendStatus(device) {
   }
   document.getElementById("quality-state").textContent = device.quality || "NO SAMPLE";
   document.getElementById("sample-age").textContent = Number.isFinite(device.sample_age_s) ? `${device.sample_age_s.toFixed(2)} s` : "—";
+  measurementBars?.updateBackendStatus(device);
 }
