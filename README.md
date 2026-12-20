@@ -3,19 +3,18 @@
 Engineering viewer for Emonio P3 electrical measurements on Linux.
 
 The trusted field baseline is **v0.4.14**.
-The `testing` branch is **v0.4.32 Testing**. Tested device firmware: `3.0.79-release`.
+The `testing` branch is **v0.4.33 Testing**. Tested device firmware: `3.0.79-release`.
 
-v0.4.32 adds animated measurement bars for U, I, P, Q, S, and PF in Phase A, B,
-C, and TOTAL. Shared measurement-specific phase scales stay comparable; TOTAL
-uses independent reference scales. P, Q, and PF use signed center-origin bars;
-PF uses a fixed ±1 range. Zero crossings, invalid, unavailable, stale, and
-disconnected states are explicit. SOFAR Monitor v0.8.3.1
-(commit `e889e3f3e28f9de2fe15e2480311783e38066bbd`) is the visual reference for
-attack, decay, persistence trail, and peak hold. Reduced-motion, visibility-aware
-animation, multi-device isolation, precision, and compact layout are preserved.
-No physical device request is added; acquisition and calculations are unchanged.
-Formal browser acceptance used deterministic fixtures; extended multi-hour memory
-profiling was not performed.
+v0.4.33 adds the ARI Electrical Visualization Standard across Dark, Light, and
+Instrument themes: consistent quantity and active-power direction colors,
+channel-based phase/Total identification without permanent red/green, neutral
+Total history, amber reactive power for both signs, directional quadrant
+summary coloring, and single-line exact-sample inspector values with units.
+It retains animated U/I/P/Q/S/PF measurement bars with signed center-origin
+P/Q/PF bars, explicit invalid/unavailable/stale states, and compact responsive
+layout with unchanged precision. No physical device request is added;
+acquisition and calculations are unchanged. Browser acceptance used
+deterministic fixtures; long-duration memory profiling was not performed.
 
 ## Measurement architecture
 
@@ -59,7 +58,7 @@ The browser stores up to 10 minutes of exact canonical history per Emonio. Displ
 
 The P-Q Density view uses exact samples from the selected window and a deterministic 32 x 32 grid. Density occupancy is not quadrant authority.
 
-The exact-sample Inspector uses four decimal places for display. COPY keeps the exact stored numeric representation.
+The exact-sample Inspector displays four decimal places and keeps each value with its unit on one non-wrapping line. Its columns adapt responsively without reducing precision or splitting numbers. COPY keeps the exact stored numeric representation.
 
 ## SCOPE
 
@@ -95,25 +94,21 @@ Default server binding: `127.0.0.1`.
 ./tools/ari-emonio-acceptance.sh
 ```
 
-Latest local automated acceptance: **v0.4.32** (software-only).
+Focused local verification: **v0.4.33** (software-only).
 
 ```text
-Unit tests:          569 PASS
-Integration tests:   143 PASS
-Frontend tests:      295 PASS
-Read-only gate:        3 PASS
-Python compilation:   PASS
-Scientific sign path: 1 PASS
-ARI Emonio Viewer Acceptance: PASS
+Version identity and release checks:  24 PASS
+Versioned static namespace/header:     2 PASS
+Affected frontend regression tests:  136 PASS
+Playwright browser acceptance tests:   4 PASS
 ```
-
-Optional Playwright browser tests: 2 PASS (when Playwright is installed).
 
 The testing acceptance workflow also verifies the protected Modbus, measurement, acquisition, RuntimeEventBus, RuntimeStore, and SCOPE paths against the trusted pre-monitor baseline.
 
 ## References
 
 - [ARI_EMONIO_VIEWER_TECHNICAL_OVERVIEW.md](ARI_EMONIO_VIEWER_TECHNICAL_OVERVIEW.md)
+- [ARI Electrical Visualization Standard](docs/ARI_ELECTRICAL_VISUALIZATION_STANDARD.md)
 - [SECURITY.md](SECURITY.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - Source-available software: [LICENSE](LICENSE)

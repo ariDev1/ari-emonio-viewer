@@ -757,6 +757,8 @@ export class MeasurementBars {
     for (const value of this.document.querySelectorAll(".phase-panel .measurement-value")) {
       if (value.textContent !== "—") value.textContent = "—";
       value.classList.remove("signed-positive", "signed-negative");
+      value.dataset.measurementState = "unavailable";
+      delete value.dataset.powerFlow;
       if (value.title) value.removeAttribute("title");
     }
     for (const id of [

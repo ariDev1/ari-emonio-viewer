@@ -26,7 +26,17 @@
 .plot-details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 10px; margin: 5px 0; }
 .plot-details > div { min-width: 0; }
 .plot-details .plot-detail-label { color: var(--muted); font-size: 0.56rem; }
-.plot-details .plot-detail-value { margin: 2px 0 0; color: var(--text); font-size: 0.66rem; overflow-wrap: anywhere; }
+.plot-details .plot-detail-value { margin: 2px 0 0; color: var(--electrical-apparent); font-size: 0.66rem; overflow-wrap: anywhere; }
+.plot-details .plot-detail-value[data-plot-detail="p"] { color: var(--electrical-active-zero); }
+.plot-details .plot-detail-value[data-plot-detail="p"][data-value-state="positive"] { color: var(--electrical-active-forward); }
+.plot-details .plot-detail-value[data-plot-detail="p"][data-value-state="negative"] { color: var(--electrical-active-reverse); }
+.plot-details .plot-detail-value[data-plot-detail="q"] { color: var(--electrical-reactive); }
+.plot-details .plot-detail-value[data-plot-detail="s"],
+.plot-details .plot-detail-value[data-plot-detail="resultant"],
+.plot-details .plot-detail-value[data-plot-detail="angle"],
+.plot-details .plot-detail-value[data-plot-detail="quadrant"] { color: var(--electrical-apparent); }
+.plot-details .plot-detail-value[data-plot-detail="pf"] { color: var(--electrical-pf); }
+.plot-details .plot-detail-value[data-value-state="unavailable"] { color: var(--electrical-unavailable); }
 .plot-geometry-note, .plot-range-warning { margin: 3px 0; font-family: var(--mono); font-size: 0.55rem; line-height: 1.4; color: var(--muted); }
 .plot-range-warning { color: var(--danger); }
 .plot-range-warning:empty { display: none; }
@@ -50,8 +60,8 @@
 
 .plot-vector-group {
   --plot-phase-color: var(--text);
-  --plot-p-color: var(--plot-p);
-  --plot-q-color: var(--plot-q);
+  --plot-p-color: var(--electrical-active-zero);
+  --plot-q-color: var(--electrical-reactive);
   --plot-angle-color: var(--plot-angle);
   --plot-helper-color: var(--plot-axis);
   color: var(--plot-phase-color);
@@ -60,6 +70,11 @@
 .plot-vector-group[data-phase="B"] { --plot-phase-color: var(--phase-b); }
 .plot-vector-group[data-phase="C"] { --plot-phase-color: var(--phase-c); }
 .plot-vector-group[data-phase="T"] { --plot-phase-color: var(--phase-t); }
+/* Active-power components encode direction; reactive components stay amber. */
+.plot-vector-group[data-p-sign="positive"] { --plot-p-color: var(--electrical-active-forward); }
+.plot-vector-group[data-p-sign="negative"] { --plot-p-color: var(--electrical-active-reverse); }
+.plot-vector-group[data-p-sign="zero"],
+.plot-vector-group[data-p-sign="neutral"] { --plot-p-color: var(--electrical-active-zero); }
 
 .plot-vector {
   stroke: var(--plot-phase-color);

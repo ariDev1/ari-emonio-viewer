@@ -308,6 +308,9 @@
 }
 
 .scope-legend-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-weight: 800;
 }
 .scope-legend-a { color: var(--phase-a); }
@@ -324,11 +327,14 @@
 .scope-legend-line {
   display: inline-block;
   width: 18px;
-  border-top: 1.5px solid var(--muted);
+  border-top: 1.5px solid currentColor;
 }
-.scope-legend-line-i {
-  border-top-style: dashed;
-}
+.scope-legend-line-phase-a { border-top-style: solid; }
+.scope-legend-line-phase-b { border-top-style: dashed; }
+.scope-legend-line-phase-c { border-top-style: dotted; }
+.scope-legend-line-u { border-top-color: var(--electrical-voltage); }
+.scope-legend-line-i { border-top-color: var(--electrical-current); }
+.scope-legend-line-p { border-top-color: var(--electrical-apparent); }
 
 .scope-grid-major,
 .scope-grid-minor,
@@ -384,10 +390,16 @@
   stroke-linecap: round;
 }
 
-.scope-phase-a { stroke: var(--phase-a); }
-.scope-phase-b { stroke: var(--phase-b); }
-.scope-phase-c { stroke: var(--phase-c); }
-.scope-signal-i { stroke-dasharray: 5 3; }
+/*
+ * Quantity is encoded by color; phase identity uses line style.
+ * Neither phase lines nor Total use permanent directional red/green.
+ */
+.scope-signal-u { stroke: var(--electrical-voltage); }
+.scope-signal-i { stroke: var(--electrical-current); }
+.scope-signal-p { stroke: var(--electrical-apparent); }
+.scope-phase-a { stroke-dasharray: none; }
+.scope-phase-b { stroke-dasharray: 9 4; }
+.scope-phase-c { stroke-dasharray: 2 4; }
 
 .scope-science-note {
   margin: 0;
@@ -461,6 +473,9 @@
   font-family: var(--mono);
   font-size: 0.62rem;
 }
+.scope-metadata-phase[data-phase="A"] > strong { color: var(--phase-a); }
+.scope-metadata-phase[data-phase="B"] > strong { color: var(--phase-b); }
+.scope-metadata-phase[data-phase="C"] > strong { color: var(--phase-c); }
 
 .scope-metadata-phase > span {
   display: grid;

@@ -26,10 +26,38 @@ export function powerDirectionState(value) {
   return value < 0 ? "negative" : "positive";
 }
 
+export function measurementValueState(field, value) {
+  if (!Number.isFinite(value)) return "unavailable";
+  if (field === "p" || field === "q" || field === "pf") {
+    if (value > 0) return "positive";
+    if (value < 0) return "negative";
+    return "zero";
+  }
+  return "neutral";
+}
+
+export function flowPresentationState(value) {
+  if (value === "POSITIVE_FLOW") return "positive";
+  if (value === "NEGATIVE_FLOW") return "negative";
+  if (value === "ZERO_ACTIVE_POWER") return "zero";
+  if (typeof value !== "string" || value.length === 0) return "unavailable";
+  return "neutral";
+}
+
 function powerDirectionAriaLabel(phase, state) {
-  if (state === "negative") return `Phase ${phase} active power is negative`;
-  if (state === "positive") return `Phase ${phase} active power is positive`;
+  if (state === "negative") {
+    return `Phase ${phase} active power is negative: active energy returned toward the reference source`;
+  }
+  if (state === "positive") {
+    return `Phase ${phase} active power is positive: active energy supplied by the reference source`;
+  }
   return `Phase ${phase} active power is zero or unavailable`;
+}
+
+function powerDirectionSymbol(state) {
+  if (state === "negative") return "−";
+  if (state === "positive") return "+";
+  return "·";
 }
 
 export function initializePowerDirectionIndicators() {
@@ -46,8 +74,10 @@ export function initializePowerDirectionIndicators() {
     indicator.id = id;
     indicator.className = "power-direction-indicator is-neutral";
     indicator.dataset.phase = phase;
+    indicator.dataset.direction = "neutral";
+    indicator.textContent = powerDirectionSymbol("neutral");
     indicator.setAttribute("aria-label", powerDirectionAriaLabel(phase, "neutral"));
-    indicator.title = `Phase ${phase} canonical P direction`;
+    indicator.title = `Phase ${phase} canonical P: red + supplied by reference source · green − returned`;
     group.appendChild(indicator);
   }
 
@@ -61,6 +91,8 @@ function renderPowerDirectionIndicators(sample) {
     const state = powerDirectionState(sample?.[field]?.p);
     node.classList.remove("is-neutral", "is-negative", "is-positive");
     node.classList.add(`is-${state}`);
+    node.dataset.direction = state;
+    node.textContent = powerDirectionSymbol(state);
     node.setAttribute("aria-label", powerDirectionAriaLabel(phase, state));
   }
 }
@@ -119,8 +151,19 @@ function renderBlock(panelId, block) {
     const field = element.dataset.field;
     const value = block[field];
     element.textContent = field === "flow" || field === "quadrant" ? String(value ?? "—") : formatField(field, value);
-    element.classList.toggle("signed-positive", (field === "p" || field === "q") && Number(value) > 0);
-    element.classList.toggle("signed-negative", (field === "p" || field === "q") && Number(value) < 0);
+    const finite = Number.isFinite(value);
+    element.classList.toggle("signed-positive", (field === "p" || field === "q") && finite && value > 0);
+    element.classList.toggle("signed-negative", (field === "p" || field === "q") && finite && value < 0);
+    if (field === "flow") {
+      element.dataset.powerFlow = flowPresentationState(value);
+      delete element.dataset.measurementState;
+    } else if (field === "quadrant") {
+      delete element.dataset.measurementState;
+      delete element.dataset.powerFlow;
+    } else {
+      element.dataset.measurementState = measurementValueState(field, value);
+      delete element.dataset.powerFlow;
+    }
   });
 }
 

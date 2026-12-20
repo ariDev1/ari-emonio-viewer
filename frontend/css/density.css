@@ -40,6 +40,11 @@
   vector-effect: non-scaling-stroke;
 }
 
+.history-plot[data-density-phase="phase_a"] .density-cell { fill: var(--phase-a); }
+.history-plot[data-density-phase="phase_b"] .density-cell { fill: var(--phase-b); }
+.history-plot[data-density-phase="phase_c"] .density-cell { fill: var(--phase-c); }
+.history-plot[data-density-phase="total"] .density-cell { fill: var(--phase-t); }
+
 .density-cell:focus,
 .density-cell:focus-visible {
   opacity: 1;

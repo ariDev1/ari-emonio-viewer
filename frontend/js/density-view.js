@@ -185,6 +185,7 @@ export function renderDensityView(samples) {
   svg.setAttribute("viewBox", `0 0 ${model.viewBox.width} ${model.viewBox.height}`);
   svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
   svg.classList.add("density-plot-active");
+  svg.dataset.densityPhase = model.phaseKey;
   const title = document.getElementById("history-active-title");
   const note = document.getElementById("history-active-scale-note");
   if (title) title.textContent = "P-Q density";

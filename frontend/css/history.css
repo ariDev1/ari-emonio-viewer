@@ -87,6 +87,13 @@
 .history-legend-dot, .history-sample-point { fill: currentColor; }
 .history-sample-point { opacity: 0.9; }
 .history-series[data-phase="T"] .history-sample-point { r: 2.5px; }
+.history-series[data-phase="T"] .history-sample-point,
+.history-legend-item[data-phase="T"] .history-legend-dot {
+  fill: var(--inset);
+  stroke: currentColor;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
 
 .history-inspector {
   min-width: 0;
@@ -142,10 +149,40 @@
 }
 .history-inspector-phase-card { min-width: 0; border: 1px solid var(--grid-gap); background: var(--inset); padding: 4px 5px; }
 .history-inspector-phase-card h4 { margin: 0 0 3px; font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.08em; }
-.history-inspector-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; margin: 0; }
-.history-inspector-values > div { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 3px; min-width: 0; align-items: baseline; }
-.history-inspector-values dt { color: var(--muted); font-size: 0.46rem; letter-spacing: 0.03em; }
-.history-inspector-values dd { margin: 0; color: var(--text); font-family: var(--mono); font-size: 0.54rem; text-align: right; overflow-wrap: anywhere; }
+.history-inspector-phase-card[data-history-inspector-phase="A"] h4 { color: var(--phase-a); }
+.history-inspector-phase-card[data-history-inspector-phase="B"] h4 { color: var(--phase-b); }
+.history-inspector-phase-card[data-history-inspector-phase="C"] h4 { color: var(--phase-c); }
+.history-inspector-phase-card[data-history-inspector-phase="TOTAL"] h4 { color: var(--phase-t); }
+.history-inspector-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
+  gap: 1px 6px;
+  margin: 0;
+  align-content: start;
+}
+.history-inspector-values > div { display: grid; grid-template-columns: max-content minmax(max-content, 1fr); gap: 4px; min-width: 0; align-items: baseline; }
+.history-inspector-values dt { color: var(--muted); font-size: 0.46rem; letter-spacing: 0.03em; white-space: nowrap; }
+.history-inspector-values dd {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.54rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.history-inspector-values dd[data-history-field="vrms"] { color: var(--electrical-voltage); }
+.history-inspector-values dd[data-history-field="irms"] { color: var(--electrical-current); }
+.history-inspector-values dd[data-history-field="p"] { color: var(--electrical-active-zero); }
+.history-inspector-values dd[data-history-field="p"][data-value-state="positive"] { color: var(--electrical-active-forward); }
+.history-inspector-values dd[data-history-field="p"][data-value-state="negative"] { color: var(--electrical-active-reverse); }
+.history-inspector-values dd[data-history-field="q"] { color: var(--electrical-reactive); }
+.history-inspector-values dd[data-history-field="s"] { color: var(--electrical-apparent); }
+.history-inspector-values dd[data-history-field="pf"] { color: var(--electrical-pf); }
+.history-inspector-values dd[data-history-field="frequency"] { color: var(--electrical-frequency); }
+.history-inspector-values dd[data-value-state="unavailable"] { color: var(--electrical-unavailable); }
 .history-inspection-cursor { stroke: var(--text); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.9; pointer-events: none; vector-effect: non-scaling-stroke; }
 
 @media (max-width: 1150px) {
@@ -162,4 +199,7 @@
 @media (max-width: 620px) {
   .history-inspector-phase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
   .history-plot-title { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 420px) {
+  .history-inspector-phase-grid { grid-template-columns: 1fr; }
 }

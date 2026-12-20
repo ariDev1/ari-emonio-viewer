@@ -253,6 +253,30 @@ export function formatHistoryInspectorValue(value) {
   return Number.isFinite(value) ? value.toFixed(4) : "—";
 }
 
+const HISTORY_INSPECTOR_UNITS = Object.freeze({
+  vrms: "V",
+  irms: "A",
+  p: "W",
+  q: "var",
+  s: "VA",
+  pf: "",
+  frequency: "Hz",
+});
+
+export function formatHistoryInspectorFieldValue(field, value) {
+  if (!Number.isFinite(value)) return "—";
+  const text = formatHistoryInspectorValue(value);
+  const unit = HISTORY_INSPECTOR_UNITS[field] ?? "";
+  return unit ? `${text} ${unit}` : text;
+}
+
+export function historyValueState(value) {
+  if (!Number.isFinite(value)) return "unavailable";
+  if (value > 0) return "positive";
+  if (value < 0) return "negative";
+  return "zero";
+}
+
 export function formatHistorySampleClipboardText(deviceId, selectedSample) {
   if (!deviceId || !selectedSample) return null;
   const lines = [
@@ -357,6 +381,32 @@ function fixedAxis(value, unit, signed = false) {
   return `${prefix}${value.toFixed(4)}${unit ? ` ${unit}` : ""}`;
 }
 
+function historyMarkerName(phaseLabel) {
+  if (phaseLabel === "B") return "square";
+  if (phaseLabel === "C") return "diamond";
+  return "circle";
+}
+
+function historyMarker(phaseLabel, x, y, radius, className) {
+  const markerName = historyMarkerName(phaseLabel);
+  let node;
+  if (markerName === "circle") {
+    node = svgElement("circle", { class: className, cx: x, cy: y, r: radius });
+  } else {
+    const attributes = {
+      class: className,
+      x: x - radius,
+      y: y - radius,
+      width: radius * 2,
+      height: radius * 2,
+    };
+    if (markerName === "diamond") attributes.transform = `rotate(45 ${x} ${y})`;
+    node = svgElement("rect", attributes);
+  }
+  node.setAttribute("data-marker", markerName);
+  return node;
+}
+
 function renderLegend(svg) {
   const legend = svgElement("g", { class: "history-legend", transform: "translate(82 18)" });
   HISTORY_PHASES.forEach((phase, index) => {
@@ -365,7 +415,7 @@ function renderLegend(svg) {
       "data-phase": phase.label === "TOTAL" ? "T" : phase.label,
       transform: `translate(${index * 92} 0)`,
     });
-    item.appendChild(svgElement("circle", { class: "history-legend-dot", cx: 0, cy: 0, r: 3.4 }));
+    item.appendChild(historyMarker(phase.label, 0, 0, 3.4, "history-legend-dot"));
     const text = svgElement("text", { class: "history-legend-label", x: 9, y: 4 });
     text.textContent = phase.label;
     item.appendChild(text);
@@ -546,7 +596,10 @@ function renderInspector(deviceId, samples, selectedSample) {
     if (!row) continue;
     for (const field of ["vrms", "irms", "p", "q", "s", "pf", "frequency"]) {
       const cell = row.querySelector(`[data-history-field="${field}"]`);
-      if (cell) cell.textContent = formatHistoryInspectorValue(selectedSample?.[phase.key]?.[field]);
+      if (!cell) continue;
+      const value = selectedSample?.[phase.key]?.[field];
+      cell.textContent = formatHistoryInspectorFieldValue(field, value);
+      cell.dataset.valueState = historyValueState(value);
     }
   }
 }
@@ -556,6 +609,7 @@ function renderChart(config, samples, selectedSample, windowMs) {
   if (!svg) return;
   svg.replaceChildren();
   svg.classList.remove("density-plot-active");
+  delete svg.dataset.densityPhase;
   svg.setAttribute("viewBox", `0 0 ${VIEWBOX.width} ${VIEWBOX.height}`);
 
   if (samples.length === 0) {
@@ -597,8 +651,9 @@ function renderSeries(svg, points, phaseLabel) {
     class: "history-series",
     "data-phase": phaseLabel === "TOTAL" ? "T" : phaseLabel,
   });
+  const radius = phaseLabel === "TOTAL" ? 2.5 : 2.1;
   for (const [x, y] of points) {
-    group.appendChild(svgElement("circle", { class: "history-sample-point", cx: x, cy: y, r: 2.1 }));
+    group.appendChild(historyMarker(phaseLabel, x, y, radius, "history-sample-point"));
   }
   svg.appendChild(group);
 }

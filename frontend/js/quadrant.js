@@ -47,6 +47,13 @@ export function computeAdaptiveLimit(limit, requiredMagnitude, confirmationCount
   return [limit, 0];
 }
 
+export function powerSignState(value) {
+  if (!Number.isFinite(value)) return "neutral";
+  if (value > 0) return "positive";
+  if (value < 0) return "negative";
+  return "zero";
+}
+
 function quadrantFor(p, q) {
   if (p > 0 && q > 0) return "Q1";
   if (p < 0 && q > 0) return "Q2";
@@ -88,19 +95,19 @@ export function computePowerVectorDetails(block, isTotal = false) {
 
 export function buildPowerDetailRows(details) {
   const rows = [
-    { label: "P", value: details.p, unit: "W", kind: "power" },
-    { label: "Q", value: details.q, unit: "var", kind: "power" },
+    { key: "p", label: "P", value: details.p, unit: "W", kind: "power" },
+    { key: "q", label: "Q", value: details.q, unit: "var", kind: "power" },
   ];
 
   rows.push(
-    { label: details.isTotal ? "S TOTAL (meter)" : "S (meter)", value: details.canonicalS, unit: "VA", kind: "power" },
-    { label: "|P+jQ|", value: details.resultantS, unit: "VA", kind: "power" },
-    { label: "φPQ", value: details.phiDeg, unit: "°", kind: "angle", meaningful: details.angleMeaningful },
+    { key: "s", label: details.isTotal ? "S TOTAL (meter)" : "S (meter)", value: details.canonicalS, unit: "VA", kind: "power" },
+    { key: "resultant", label: "|P+jQ|", value: details.resultantS, unit: "VA", kind: "power" },
+    { key: "angle", label: "φPQ", value: details.phiDeg, unit: "°", kind: "angle", meaningful: details.angleMeaningful },
   );
 
   rows.push(
-    { label: "PF", value: details.pf, unit: "", kind: "pf", meaningful: details.pfMeaningful },
-    { label: "QUADRANT", value: details.quadrant, unit: "", kind: "text" },
+    { key: "pf", label: "PF", value: details.pf, unit: "", kind: "pf", meaningful: details.pfMeaningful },
+    { key: "quadrant", label: "QUADRANT", value: details.quadrant, unit: "", kind: "text" },
   );
   return rows;
 }
@@ -318,6 +325,16 @@ function detailValueText(row) {
   return `${row.value.toFixed(4)} ${row.unit}`;
 }
 
+function detailValueState(row) {
+  if (row.key === "quadrant") {
+    return typeof row.value === "string" && row.value && row.value !== "—" ? "neutral" : "unavailable";
+  }
+  if (!Number.isFinite(row.value) || row.meaningful === false) return "unavailable";
+  if (row.key === "p") return powerSignState(row.value);
+  if (row.key === "q") return "reactive";
+  return "neutral";
+}
+
 function renderDetailPanel(config, details) {
   const panel = document.getElementById("pq-details");
   panel.dataset.phase = config.token;
@@ -330,6 +347,8 @@ function renderDetailPanel(config, details) {
     label.textContent = row.label;
     const value = document.createElement("dd");
     value.className = "plot-detail-value";
+    value.dataset.plotDetail = row.key ?? "";
+    value.dataset.valueState = detailValueState(row);
     value.textContent = detailValueText(row);
     cell.appendChild(label);
     cell.appendChild(value);
@@ -478,6 +497,8 @@ function renderSelectedPhase(sample) {
   const group = svgElement("g", "plot-vector-group");
   const label = config.label;
   group.dataset.phase = config.token;
+  group.dataset.pSign = powerSignState(details.p);
+  group.dataset.qSign = powerSignState(details.q);
   // data-vector remains the stable DOM contract for plot inspection.
   group.dataset.vector = label;
 

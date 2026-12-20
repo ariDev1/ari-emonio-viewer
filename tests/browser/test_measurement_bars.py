@@ -385,15 +385,23 @@ def test_measurement_bar_css_preserves_density_colors_and_states() -> None:
         ".measurement-row[data-meter-state=\"na\"] .cell-meter",
         ".phase-grid[data-bars-state=\"invalid\"] .cell-meter",
         ".phase-grid[data-bars-stale=\"true\"] .cell-meter",
-        "background: var(--danger);",
-        "background: var(--good);",
-        "background: var(--warning);",
-        "background: var(--accent);",
-        "background: var(--plot-zero);",
+        "background: var(--electrical-voltage);",
+        "background: var(--electrical-current);",
+        "background: var(--electrical-apparent);",
+        "background: var(--electrical-pf);",
+        "background: var(--electrical-active-forward);",
+        "background: var(--electrical-active-reverse);",
+        "background: var(--electrical-active-zero);",
+        "background: var(--electrical-reactive);",
     ):
         assert token in css
     assert "transition:" not in css
     assert "gradient" not in css
+    # Reactive power never uses the active-power red/green direction pair.
+    reactive_block = css[css.index('[data-quantity="reactive"]'):]
+    assert "var(--electrical-active-forward)" not in reactive_block
+    assert "var(--electrical-active-reverse)" not in reactive_block
+    assert "var(--electrical-reactive)" in reactive_block
 
 
 def test_measurement_bar_module_never_acquires_measurements_or_adds_timers() -> None:

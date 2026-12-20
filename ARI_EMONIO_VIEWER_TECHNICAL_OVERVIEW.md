@@ -4,7 +4,7 @@
 
 **Current trusted field baseline:** v0.4.14
 
-**Current testing branch:** v0.4.32 Testing
+**Current testing branch:** v0.4.33 Testing
 
 **Tested Emonio P3 firmware:** `3.0.79-release`
 
@@ -756,7 +756,9 @@ The browser displays live Phase A, B, C, and meter-reported TOTAL values alongsi
 
 The v0.4.31 power-vector plot offers Auto selected, Shared A/B/C/TOTAL, and Locked scale modes. Both axes retain equal geometric scaling with numeric grid ticks. Locked mode holds the displayed range across samples and phase selection; overflow is explicitly flagged and geometry is clipped rather than clamped to a false endpoint. Changing devices clears the lock and readout. Meter-reported S, derived |P+jQ|, and derived φPQ = atan2(Q,P) appear in an external readout; φPQ is not a measured voltage/current phase angle. These presentation changes do not modify canonical samples or the P-Q density algorithm.
 
-The v0.4.32 animated measurement bars add secondary visual bars for U, I, P, Q, S, and PF in PHASE A, PHASE B, PHASE C, and TOTAL. The visual implementation is adapted from ARI SOFAR Monitor v0.8.3.1 (reference commit `e889e3f3e28f9de2fe15e2480311783e38066bbd`). Phase A, B, and C share common measurement-specific scales; TOTAL uses independent reference scales. P, Q, and PF use signed center-origin bars, and PF uses a fixed ±1 reference range. Bars use SOFAR Monitor-inspired attack, decay, persistence trail, and peak-hold behavior, handle zero crossings, and explicitly handle invalid, unavailable, stale, and disconnected measurements. Animation and scale state are isolated per selected device. Reduced-motion and visibility-aware animation lifecycle support are included. Numerical precision and the compact panel layout are preserved. No additional physical device requests are introduced, and the measurement acquisition and calculation architecture is unchanged.
+The v0.4.33 release includes animated measurement bars for U, I, P, Q, S, and PF in PHASE A, PHASE B, PHASE C, and TOTAL. The visual implementation is adapted from ARI SOFAR Monitor v0.8.3.1 (reference commit `e889e3f3e28f9de2fe15e2480311783e38066bbd`). Phase A, B, and C share common measurement-specific scales; TOTAL uses independent reference scales. P, Q, and PF use signed center-origin bars, and PF uses a fixed ±1 reference range. Bars use SOFAR Monitor-inspired attack, decay, persistence trail, and peak-hold behavior, handle zero crossings, and explicitly handle invalid, unavailable, stale, and disconnected measurements. Animation and scale state are isolated per selected device. Reduced-motion and visibility-aware animation lifecycle support are included. Numerical precision and the compact panel layout are preserved. No additional physical device requests are introduced, and the measurement acquisition and calculation architecture is unchanged.
+
+Electrical measurement presentation follows the reusable [ARI Electrical Visualization Standard](docs/ARI_ELECTRICAL_VISUALIZATION_STANDARD.md): U is cyan/light blue, I is turquoise, forward active power P is red, reverse active power P is green, zero active power is neutral, reactive power Q is amber/yellow for both signs, and S/PF/f use neutral tones. Phase A/B/C and TOTAL use channel-identification colors that do not use permanent red/green; TOTAL is neutral and channel markers remain distinct. Unavailable, invalid, and stale measurements use muted neutral presentation without converting missing values to zero. The numerical summary beneath the four-quadrant diagram uses the same quantity and direction colors, and the exact sample inspector keeps each value with its unit on one non-wrapping line with a responsive column layout.
 
 The status header has no outer border. Its theme control is a compact half-filled-circle icon in the upper-right corner; it cycles through Dark, Light, and Instrument. The current and next themes are available through the control's accessible label and tooltip. The choice is remembered in browser local storage when available.
 
@@ -797,9 +799,9 @@ The current trusted field baseline is:
 ARI Emonio Viewer v0.4.14
 ```
 
-The `testing` branch is v0.4.32 Testing; automated acceptance does not itself establish a new field baseline.
+The `testing` branch is v0.4.33 Testing; automated acceptance does not itself establish a new field baseline.
 
-The v0.4.32 formal browser acceptance used deterministic measurement fixtures rather than physical Emonio hardware. Extended multi-hour memory profiling was not performed. These limitations are accepted for this release.
+The v0.4.33 formal browser acceptance used deterministic measurement fixtures rather than physical Emonio hardware. Extended multi-hour memory profiling was not performed. These limitations are accepted for this release.
 
 The tested Emonio P3 firmware is:
 

@@ -422,3 +422,337 @@ def test_browser_bars_theme_responsive_dom_stability_and_reduced_motion(bar_serv
         finally:
             context.close()
             browser.close()
+
+
+def test_browser_electrical_semantics_hold_across_themes_and_all_views(bar_service):
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as tool:
+        browser = tool.chromium.launch()
+        context, page = _open(browser, bar_service, reduced_motion="reduce")
+        try:
+            mixed = copy.deepcopy(BASE_A)
+            mixed["sample"]["cycle_id"] = 41
+            mixed["sample"]["phase_a"].update({"p": 1000.0, "q": 200.0})
+            mixed["sample"]["phase_b"].update({"p": -1000.0, "q": -300.0})
+            mixed["sample"]["phase_c"].update({"p": 0.0, "q": 0.0})
+            mixed["sample"]["total"].update({"p": 500.0, "q": 400.0})
+            mixed["sample"]["phase_a"]["flow"] = "POSITIVE_FLOW"
+            mixed["sample"]["phase_b"]["flow"] = "NEGATIVE_FLOW"
+            mixed["sample"]["phase_c"]["flow"] = "ZERO_ACTIVE_POWER"
+            _render(page, mixed)
+
+            history_payloads = []
+            for index in range(8):
+                item = copy.deepcopy(mixed)
+                item["sample"]["cycle_id"] = 200 + index
+                item["sample"]["cycle_finished_utc"] = f"2026-12-14T10:00:{index:02d}+00:00"
+                item["sample"]["cycle_started_utc"] = item["sample"]["cycle_finished_utc"]
+                item["sample"]["phase_a"]["p"] = 1000.0 if index % 2 else -600.0
+                item["sample"]["phase_b"]["p"] = -500.0 if index % 2 else 400.0
+                item["sample"]["total"]["p"] = 500.0
+                history_payloads.append(item)
+            page.evaluate(
+                """async samples => {
+                  const hist = await import('/static/js/history.js');
+                  const quad = await import('/static/js/quadrant.js');
+                  for (const sample of samples) hist.appendHistoryPayload(sample);
+                  hist.renderMeasurementHistory('dev-a');
+                  quad.renderQuadrant(samples.at(-1).sample);
+                }""",
+                history_payloads,
+            )
+            page.wait_for_timeout(80)
+
+            for theme in ("dark", "light", "instrument"):
+                page.evaluate("t => { document.documentElement.dataset.theme = t; }", theme)
+                page.wait_for_timeout(50)
+                snapshot = page.evaluate(r"""() => {
+                  const root = getComputedStyle(document.documentElement);
+                  const token = name => root.getPropertyValue(name).trim();
+                  const normalize = value => {
+                    const probe = document.createElement('span');
+                    probe.style.color = value;
+                    document.body.appendChild(probe);
+                    const color = getComputedStyle(probe).color;
+                    probe.remove();
+                    return color;
+                  };
+                  const value = selector => document.querySelector(selector);
+                  const color = selector => getComputedStyle(value(selector)).color;
+                  const bg = selector => getComputedStyle(value(selector)).backgroundColor;
+                  const stroke = selector => getComputedStyle(value(selector)).stroke;
+                  const toRgb = name => normalize(token(name));
+                  const series = phase => document.querySelector(`.history-series[data-phase="${phase}"]`);
+                  return {
+                    tokens: {
+                      voltage: toRgb('--electrical-voltage'),
+                      current: toRgb('--electrical-current'),
+                      forward: toRgb('--electrical-active-forward'),
+                      reverse: toRgb('--electrical-active-reverse'),
+                      zero: toRgb('--electrical-active-zero'),
+                      reactive: toRgb('--electrical-reactive'),
+                      apparent: toRgb('--electrical-apparent'),
+                      pf: toRgb('--electrical-pf'),
+                      frequency: toRgb('--electrical-frequency'),
+                      unavailable: toRgb('--electrical-unavailable'),
+                      phaseA: toRgb('--phase-a'),
+                      phaseB: toRgb('--phase-b'),
+                      phaseC: toRgb('--phase-c'),
+                      phaseT: toRgb('--phase-t'),
+                    },
+                    pPositive: color('#phase-a [data-field=p]'),
+                    pNegative: color('#phase-b [data-field=p]'),
+                    pZero: color('#phase-c [data-field=p]'),
+                    qPositive: color('#phase-a [data-field=q]'),
+                    qNegative: color('#phase-b [data-field=q]'),
+                    qZero: color('#phase-c [data-field=q]'),
+                    voltage: color('#phase-a [data-field=vrms]'),
+                    current: color('#phase-a [data-field=irms]'),
+                    apparent: color('#phase-a [data-field=s]'),
+                    pf: color('#phase-a [data-field=pf]'),
+                    frequency: color('#phase-a [data-field=frequency]'),
+                    pBarPos: bg('#phase-a [data-bar-field=p] .meter-level.pos'),
+                    pBarNeg: bg('#phase-b [data-bar-field=p] .meter-level.neg'),
+                    qBarPos: bg('#phase-a [data-bar-field=q] .meter-level.pos'),
+                    qBarNeg: bg('#phase-b [data-bar-field=q] .meter-level.neg'),
+                    flowPositive: color('#phase-a [data-field=flow]'),
+                    flowNegative: color('#phase-b [data-field=flow]'),
+                    flowZero: color('#phase-c [data-field=flow]'),
+                    headingA: color('#phase-a h2'),
+                    headingB: color('#phase-b h2'),
+                    headingC: color('#phase-c h2'),
+                    headingTotal: color('#phase-total h2'),
+                    directionPositive: bg('#power-direction-a'),
+                    directionNegative: bg('#power-direction-b'),
+                    directionNeutral: bg('#power-direction-c'),
+                    seriesA: getComputedStyle(series('A')).color,
+                    seriesB: getComputedStyle(series('B')).color,
+                    seriesC: getComputedStyle(series('C')).color,
+                    seriesT: getComputedStyle(series('T')).color,
+                    markerA: series('A').firstElementChild.tagName,
+                    markerB: series('B').firstElementChild.tagName,
+                    markerC: series('C').firstElementChild.tagName,
+                    markerT: series('T').firstElementChild.tagName,
+                    vectorPhase: document.querySelector('.plot-vector-group').dataset.phase,
+                    pSign: document.querySelector('.plot-vector-group').dataset.pSign,
+                    qSign: document.querySelector('.plot-vector-group').dataset.qSign,
+                    pStroke: stroke('.plot-p-component'),
+                    qStroke: stroke('.plot-q-component'),
+                    vectorStroke: stroke('.plot-resultant-vector'),
+                    vectorColor: normalize(getComputedStyle(document.querySelector('.plot-vector-group')).getPropertyValue('--plot-phase-color').trim()),
+                    detailP: color('.plot-details [data-plot-detail=p]'),
+                    detailQ: color('.plot-details [data-plot-detail=q]'),
+                    detailS: color('.plot-details [data-plot-detail=s]'),
+                    detailResultant: color('.plot-details [data-plot-detail=resultant]'),
+                    detailAngle: color('.plot-details [data-plot-detail=angle]'),
+                    detailPf: color('.plot-details [data-plot-detail=pf]'),
+                    detailQuadrant: color('.plot-details [data-plot-detail=quadrant]'),
+                  };
+                }""")
+                t = snapshot["tokens"]
+                assert snapshot["pPositive"] == t["forward"], theme
+                assert snapshot["pNegative"] == t["reverse"], theme
+                assert snapshot["pZero"] == t["zero"], theme
+                assert snapshot["qPositive"] == t["reactive"], theme
+                assert snapshot["qNegative"] == t["reactive"], theme
+                assert snapshot["qPositive"] == snapshot["qNegative"], theme
+                assert snapshot["voltage"] == t["voltage"], theme
+                assert snapshot["current"] == t["current"], theme
+                assert snapshot["apparent"] == t["apparent"], theme
+                assert snapshot["pf"] == t["pf"], theme
+                assert snapshot["frequency"] == t["frequency"], theme
+                assert snapshot["pBarPos"] == t["forward"], theme
+                assert snapshot["pBarNeg"] == t["reverse"], theme
+                assert snapshot["qBarPos"] == t["reactive"], theme
+                assert snapshot["qBarNeg"] == t["reactive"], theme
+                assert snapshot["flowPositive"] == t["forward"], theme
+                assert snapshot["flowNegative"] == t["reverse"], theme
+                assert snapshot["flowZero"] == t["zero"], theme
+                assert snapshot["headingA"] == t["phaseA"], theme
+                assert snapshot["headingB"] == t["phaseB"], theme
+                assert snapshot["headingC"] == t["phaseC"], theme
+                assert snapshot["headingTotal"] == t["phaseT"], theme
+                assert snapshot["directionPositive"] == t["forward"], theme
+                assert snapshot["directionNegative"] == t["reverse"], theme
+                assert snapshot["directionNeutral"] == t["zero"], theme
+                assert snapshot["seriesA"] == t["phaseA"], theme
+                assert snapshot["seriesB"] == t["phaseB"], theme
+                assert snapshot["seriesC"] == t["phaseC"], theme
+                assert snapshot["seriesT"] == t["phaseT"], theme
+                assert snapshot["seriesT"] not in {t["forward"], t["reverse"]}, theme
+                assert snapshot["markerA"] == "circle"
+                assert snapshot["markerB"] == "rect"
+                assert snapshot["markerC"] == "rect"
+                assert snapshot["markerT"] == "circle"
+                assert snapshot["vectorPhase"] == "T"
+                assert snapshot["pSign"] == "positive"
+                assert snapshot["pStroke"] == t["forward"], theme
+                assert snapshot["qStroke"] == t["reactive"], theme
+                assert snapshot["vectorColor"] == t["phaseT"], theme
+                assert snapshot["vectorStroke"] == t["phaseT"], theme
+                assert snapshot["detailP"] == t["forward"], theme
+                assert snapshot["detailQ"] == t["reactive"], theme
+                assert snapshot["detailS"] == t["apparent"], theme
+                assert snapshot["detailResultant"] == t["apparent"], theme
+                assert snapshot["detailAngle"] == t["apparent"], theme
+                assert snapshot["detailPf"] == t["pf"], theme
+                assert snapshot["detailQuadrant"] == t["apparent"], theme
+
+            page.click('#pq-legend [data-phase="B"]')
+            page.wait_for_timeout(40)
+            negative_vector = page.evaluate(
+                "() => ({sign: document.querySelector('.plot-vector-group').dataset.pSign,"
+                " p: getComputedStyle(document.querySelector('.plot-p-component')).stroke,"
+                " q: getComputedStyle(document.querySelector('.plot-q-component')).stroke,"
+                " detailP: getComputedStyle(document.querySelector('.plot-details [data-plot-detail=p]')).color,"
+                " detailQ: getComputedStyle(document.querySelector('.plot-details [data-plot-detail=q]')).color})")
+            assert negative_vector["sign"] == "negative"
+            assert negative_vector["p"] == snapshot["tokens"]["reverse"]
+            assert negative_vector["q"] == snapshot["tokens"]["reactive"]
+            assert negative_vector["detailP"] == snapshot["tokens"]["reverse"]
+            assert negative_vector["detailQ"] == snapshot["tokens"]["reactive"]
+
+            missing = copy.deepcopy(mixed)
+            missing["sample"]["cycle_id"] = 42
+            missing["sample"]["phase_a"]["p"] = None
+            _render(page, missing)
+            missing_state = page.evaluate("""() => {
+              const node = document.querySelector('#phase-a [data-field=p]');
+              return {text: node.textContent, state: node.dataset.measurementState,
+                      color: getComputedStyle(node).color};
+            }""")
+            assert missing_state["text"] == "INVALID"
+            assert missing_state["state"] == "unavailable"
+            assert missing_state["color"] == snapshot["tokens"]["unavailable"]
+
+            stale = copy.deepcopy(mixed)
+            stale["sample"]["cycle_id"] = 43
+            stale["quality"] = "STALE"
+            _render(page, stale)
+            stale_state = page.evaluate("""() => {
+              const node = document.querySelector('#phase-a [data-field=p]');
+              const grid = document.querySelector('.phase-grid');
+              return {text: node.textContent, stale: grid.dataset.barsStale,
+                      color: getComputedStyle(node).color};
+            }""")
+            assert stale_state["text"] == "+1000.0000"
+            assert stale_state["stale"] == "true"
+            assert stale_state["color"] == snapshot["tokens"]["unavailable"]
+
+            invalid = copy.deepcopy(mixed)
+            invalid["sample"]["cycle_id"] = 44
+            invalid["quality"] = "INVALID"
+            _render(page, invalid)
+            invalid_state = page.evaluate("""() => {
+              const node = document.querySelector('#phase-a [data-field=p]');
+              const grid = document.querySelector('.phase-grid');
+              return {state: grid.dataset.barsState, color: getComputedStyle(node).color};
+            }""")
+            assert invalid_state["state"] == "invalid"
+            assert invalid_state["color"] == snapshot["tokens"]["unavailable"]
+
+            for theme in ("dark", "light", "instrument"):
+                page.evaluate("t => { document.documentElement.dataset.theme = t; }", theme)
+                page.set_viewport_size({"width": 560, "height": 900})
+                page.wait_for_timeout(60)
+                overflow = page.evaluate(
+                    "() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - "
+                    "Math.max(document.documentElement.clientWidth, document.body.clientWidth)")
+                assert overflow <= 1, theme
+            page.set_viewport_size({"width": 1366, "height": 900})
+            start_theme = page.evaluate("() => document.documentElement.dataset.theme")
+            page.click("#theme-toggle")
+            page.wait_for_timeout(40)
+            next_theme = page.evaluate("() => document.documentElement.dataset.theme")
+            assert next_theme != start_theme
+        finally:
+            context.close()
+            browser.close()
+
+
+def test_browser_sample_inspector_keeps_values_and_units_single_line(bar_service):
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as tool:
+        browser = tool.chromium.launch()
+        context, page = _open(browser, bar_service, reduced_motion="reduce")
+        try:
+            detailed = copy.deepcopy(BASE_A)
+            detailed["sample"]["cycle_id"] = 70
+            detailed["sample"]["cycle_finished_utc"] = "2026-12-14T10:05:00+00:00"
+            detailed["sample"]["cycle_started_utc"] = detailed["sample"]["cycle_finished_utc"]
+            detailed["sample"]["phase_a"].update({
+                "vrms": 230.123456,
+                "irms": 12.345678,
+                "p": -123456.789012,
+                "q": 12345.678901,
+                "s": 123456.789012,
+                "pf": -0.987654,
+                "frequency": 49.987654,
+            })
+            _render(page, detailed)
+            page.evaluate(
+                """async sample => {
+                  const hist = await import('/static/js/history.js');
+                  hist.appendHistoryPayload(sample);
+                  hist.renderMeasurementHistory('dev-a');
+                }""",
+                detailed,
+            )
+            page.wait_for_timeout(80)
+            box = page.locator("#history-active-plot").bounding_box()
+            page.mouse.click(box["x"] + box["width"] * 0.92, box["y"] + box["height"] * 0.5)
+            page.wait_for_timeout(80)
+            assert page.locator("#history-inspector-cycle").text_content() == "70"
+            values = page.evaluate(
+                """() => [...document.querySelectorAll(
+                  '[data-history-inspector-phase="A"] [data-history-field]'
+                )].map(node => [node.dataset.historyField, node.textContent])"""
+            )
+            assert values == [
+                ["vrms", "230.1235 V"],
+                ["irms", "12.3457 A"],
+                ["p", "-123456.7890 W"],
+                ["q", "12345.6789 var"],
+                ["s", "123456.7890 VA"],
+                ["pf", "-0.9877"],
+                ["frequency", "49.9877 Hz"],
+            ]
+            for theme in ("dark", "light", "instrument"):
+                page.evaluate("t => { document.documentElement.dataset.theme = t; }", theme)
+                for width, height in ((1920, 1080), (1366, 900), (1024, 900),
+                                      (768, 1024), (560, 900), (420, 900), (320, 900)):
+                    page.set_viewport_size({"width": width, "height": height})
+                    page.wait_for_timeout(60)
+                    layout = page.evaluate(
+                        """() => {
+                          const cells = [...document.querySelectorAll(
+                            '.history-inspector-values dd'
+                          )];
+                          const cards = [...document.querySelectorAll(
+                            '.history-inspector-phase-card'
+                          )];
+                          return {
+                            overflow: Math.max(
+                              document.documentElement.scrollWidth,
+                              document.body.scrollWidth
+                            ) - Math.max(
+                              document.documentElement.clientWidth,
+                              document.body.clientWidth
+                            ),
+                            whiteSpace: [...new Set(
+                              cells.map(cell => getComputedStyle(cell).whiteSpace)
+                            )],
+                            cardOverflow: cards.map(
+                              card => card.scrollWidth - card.clientWidth
+                            ),
+                            newlines: cells.filter(cell => cell.textContent.includes('\\n')).length,
+                          };
+                        }"""
+                    )
+                    assert layout["overflow"] <= 1, (theme, width, layout)
+                    assert layout["whiteSpace"] == ["nowrap"], (theme, width, layout)
+                    assert all(overflow <= 1 for overflow in layout["cardOverflow"]), (theme, width, layout)
+                    assert layout["newlines"] == 0, (theme, width, layout)
+        finally:
+            context.close()
+            browser.close()

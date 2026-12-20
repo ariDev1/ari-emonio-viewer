@@ -155,6 +155,13 @@ function drawTimeAxis(svg, height, startMs, endMs) {
   appendSvgText(svg, SVG_WIDTH - PLOT_RIGHT, 13, "UTC · ROLLING 10 MIN", "control-history-axis-note", "end");
 }
 
+function controlPowerSignClass(value) {
+  if (!Number.isFinite(value)) return "is-zero";
+  if (value > 0) return "is-positive";
+  if (value < 0) return "is-negative";
+  return "is-zero";
+}
+
 function drawPPlot(series, startMs, endMs) {
   const svg = element("lc-zec-history-p-plot");
   if (!svg) return;
@@ -178,6 +185,7 @@ function drawPPlot(series, startMs, endMs) {
     if (x == null) continue;
     const y = yForP(item.pW);
     const marker = svgElement("circle", "control-history-p-point");
+    marker.classList.add(controlPowerSignClass(item.pW));
     marker.setAttribute("cx", String(x));
     marker.setAttribute("cy", String(y));
     marker.setAttribute("r", "3.3");

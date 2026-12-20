@@ -13,6 +13,11 @@
   font-size: 0.82rem;
 }
 
+.phase-panel[data-phase="phase_a"] h2 { color: var(--phase-a); }
+.phase-panel[data-phase="phase_b"] h2 { color: var(--phase-b); }
+.phase-panel[data-phase="phase_c"] h2 { color: var(--phase-c); }
+.phase-panel[data-phase="total"] h2 { color: var(--phase-t); }
+
 .total-panel {
   border-color: var(--border-strong);
 }
@@ -95,20 +100,80 @@
   white-space: normal;
 }
 
+/* Electrical quantity and signed-value colors follow the shared ARI standard. */
+.measurement-value[data-field="vrms"] {
+  color: var(--electrical-voltage);
+}
+
+.measurement-value[data-field="irms"] {
+  color: var(--electrical-current);
+}
+
+.measurement-value[data-field="p"] {
+  color: var(--electrical-active-zero);
+}
+
+.measurement-value[data-field="q"] {
+  color: var(--electrical-reactive);
+}
+
+.measurement-value[data-field="s"] {
+  color: var(--electrical-apparent);
+}
+
+.measurement-value[data-field="pf"] {
+  color: var(--electrical-pf);
+}
+
+.measurement-value[data-field="frequency"] {
+  color: var(--electrical-frequency);
+}
+
 .signed-positive {
-  color: var(--good);
+  color: var(--electrical-active-forward);
 }
 
 .signed-negative {
-  color: var(--warning);
+  color: var(--electrical-active-reverse);
 }
 
 .measurement-value[data-field="p"].signed-positive {
-  color: var(--danger);
+  color: var(--electrical-active-forward);
 }
 
 .measurement-value[data-field="p"].signed-negative {
-  color: var(--good);
+  color: var(--electrical-active-reverse);
+}
+
+.measurement-value[data-field="q"].signed-positive,
+.measurement-value[data-field="q"].signed-negative {
+  color: var(--electrical-reactive);
+}
+
+.measurement-value[data-field="flow"][data-power-flow="positive"] {
+  color: var(--electrical-active-forward);
+}
+
+.measurement-value[data-field="flow"][data-power-flow="negative"] {
+  color: var(--electrical-active-reverse);
+}
+
+.measurement-value[data-field="flow"][data-power-flow="zero"] {
+  color: var(--electrical-active-zero);
+}
+
+.measurement-value[data-field="flow"][data-power-flow="neutral"],
+.measurement-value[data-field="flow"][data-power-flow="unavailable"] {
+  color: var(--electrical-unavailable);
+}
+
+.measurement-value[data-measurement-state="unavailable"] {
+  color: var(--electrical-unavailable);
+}
+
+.phase-grid[data-bars-state="invalid"] .measurement-value,
+.phase-grid[data-bars-stale="true"] .measurement-value {
+  color: var(--electrical-unavailable);
 }
 
 .derived-values {
@@ -252,57 +317,41 @@
 }
 
 .measurement-row[data-quantity="voltage"] :is(.meter-level, .meter-trail, .meter-peak, .meter-instant) {
-  background: var(--accent);
+  background: var(--electrical-voltage);
 }
 
 .measurement-row[data-quantity="current"] :is(.meter-level, .meter-trail, .meter-peak, .meter-instant) {
-  background: var(--good);
+  background: var(--electrical-current);
 }
 
 .measurement-row[data-quantity="apparent"] :is(.meter-level, .meter-trail, .meter-peak, .meter-instant) {
-  background: var(--muted);
+  background: var(--electrical-apparent);
 }
 
 .measurement-row[data-quantity="pf"] :is(.meter-level, .meter-trail, .meter-peak, .meter-instant) {
-  background: var(--plot-zero);
+  background: var(--electrical-pf);
 }
 
 .measurement-row[data-quantity="active"] :is(.meter-level.pos, .meter-trail.pos, .meter-peak.pos) {
-  background: var(--danger);
+  background: var(--electrical-active-forward);
 }
 
 .measurement-row[data-quantity="active"] :is(.meter-level.neg, .meter-trail.neg, .meter-peak.neg) {
-  background: var(--good);
+  background: var(--electrical-active-reverse);
 }
 
 .measurement-row[data-quantity="active"] .meter-instant {
-  background: var(--muted);
+  background: var(--electrical-active-zero);
 }
 
 .measurement-row[data-quantity="active"][data-sign="positive"] .meter-instant {
-  background: var(--danger);
+  background: var(--electrical-active-forward);
 }
 
 .measurement-row[data-quantity="active"][data-sign="negative"] .meter-instant {
-  background: var(--good);
+  background: var(--electrical-active-reverse);
 }
 
-.measurement-row[data-quantity="reactive"] :is(.meter-level.pos, .meter-trail.pos, .meter-peak.pos) {
-  background: var(--good);
-}
-
-.measurement-row[data-quantity="reactive"] :is(.meter-level.neg, .meter-trail.neg, .meter-peak.neg) {
-  background: var(--warning);
-}
-
-.measurement-row[data-quantity="reactive"] .meter-instant {
-  background: var(--muted);
-}
-
-.measurement-row[data-quantity="reactive"][data-sign="positive"] .meter-instant {
-  background: var(--good);
-}
-
-.measurement-row[data-quantity="reactive"][data-sign="negative"] .meter-instant {
-  background: var(--warning);
+.measurement-row[data-quantity="reactive"] :is(.meter-level.pos, .meter-level.neg, .meter-trail.pos, .meter-trail.neg, .meter-peak.pos, .meter-peak.neg, .meter-instant) {
+  background: var(--electrical-reactive);
 }

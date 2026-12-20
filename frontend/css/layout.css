@@ -58,16 +58,22 @@
   gap: 4px;
 }
 .power-direction-indicator {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
+  display: inline-grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
   border: 1px solid var(--bg);
   border-radius: 50%;
-  background: var(--border-strong);
+  background: var(--electrical-active-zero);
+  color: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.52rem;
+  font-weight: 800;
+  line-height: 1;
 }
-.power-direction-indicator.is-neutral { background: var(--border-strong); }
-.power-direction-indicator.is-negative { background: var(--good); }
-.power-direction-indicator.is-positive { background: var(--danger); }
+.power-direction-indicator.is-neutral { background: var(--electrical-active-zero); }
+.power-direction-indicator.is-negative { background: var(--electrical-active-reverse); }
+.power-direction-indicator.is-positive { background: var(--electrical-active-forward); }
 .status-items {
   display: grid;
   grid-template-columns: repeat(8, max-content);

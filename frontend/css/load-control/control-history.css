@@ -146,14 +146,17 @@
 }
 
 .control-history-p-point {
-  fill: var(--control-history-p);
+  fill: var(--electrical-active-zero);
   stroke: var(--surface);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
+.control-history-p-point.is-positive { fill: var(--electrical-active-forward); }
+.control-history-p-point.is-negative { fill: var(--electrical-active-reverse); }
+.control-history-p-point.is-zero { fill: var(--electrical-active-zero); }
 
 .control-history-deadband-tick {
-  stroke: var(--control-history-p);
+  stroke: var(--electrical-active-zero);
   stroke-width: 1;
   stroke-opacity: 0.45;
   vector-effect: non-scaling-stroke;
